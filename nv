@@ -26,30 +26,13 @@ elif [[ "$1" == "--rebuild" ]]; then
     shift 
 fi
 
-# 2. Create the container if it doesn't exist
-if ! podman ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-    echo "📦 Creating your persistent dev environment..."
-    
-    # I don't think I want it to look at my local nvim, as it causes
-    # issues if it can't write to it. So, we removed the local volume mount.
-    # If I don't want it to delete
-    # podman run -dt --name "$CONTAINER_NAME" \
-    #     --userns=keep-id \
-    #     -v "$HOME:$HOME" \
-    #     "$IMAGE_NAME" sleep infinity
-    podman run --rm -it \
+podman run --rm -it \
+    --name "$CONTAINER_NAME" \
     --userns=keep-id \
-    -v "$HOME:$HOME" \
-    -w "$PWD" \
+    -e TMUX="$TMUX" \
+    -v nvim-data:/home/devuser/.local/share/nvim:Z \
+    -v nvim-state:/home/devuser/.local/state/nvim:Z \
+    -v claude-session:/home/devuser/.config/claude-code:Z \
+    -v "$PWD:/work" \
+    -w /work \
     "$IMAGE_NAME" nvim "$@"
-
-  # If I don't want it to delete
-# # 3. Start the container if it is stopped
-# elif [[ "$(podman inspect -f '{{.State.Running}}' $CONTAINER_NAME)" == "false" ]]; then
-#     echo "🔌 Waking up your dev environment..."
-#     podman start "$CONTAINER_NAME"
-# fi
-#
-# # 4. Enter the container in the exact directory you are currently standing in
-# # The '-w "$PWD"' flag tells Podman to execute Neovim in your current host directory
-# podman exec -it -w "$PWD" "$CONTAINER_NAME" nvim "$@"

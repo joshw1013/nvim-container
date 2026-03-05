@@ -9,6 +9,8 @@ RUN pacman -Syu --noconfirm && \
     python-pip python-pynvim unzip wget curl xclip \
     tree-sitter-cli rust
 
+RUN npm install -g @anthropic-ai/claude-code
+
 # 2. Setup user/group IDs from your host system
 ARG USER_ID
 ARG GROUP_ID
@@ -28,6 +30,7 @@ ARG CACHEBUST=1
 RUN git clone https://github.com/joshw1013/nvim ~/.config/nvim
 
 # 4. Pre-boot Neovim to install plugins (Lazy.nvim example)
+# Tell Neovim where to find the config during the build phase
 RUN nvim --headless "+Lazy! sync" +qa
 
 CMD ["nvim"]
