@@ -2,38 +2,38 @@
 
 # --- CONFIGURATION ---
 CONTAINER_NAME="nvim-persistent-box"
-IMAGE_NAME="nvim-env"
-DOCKERFILE_DIR="$HOME/.config/nvim-container" # Update this to where your Dockerfile lives!
+IMAGE_NAME="localhost/nvim-env"  # Added localhost/ to bypass registry prompt
+DOCKERFILE_DIR="$HOME/.config/nvim-container" 
 # ---------------------
 
 # 1. Handle management flags
 if [[ "$1" == "--stop" ]]; then
-    echo "🛑 Stopping your dev environment..."
+    echo "🛑 Stopping..."
     podman stop "$CONTAINER_NAME" >/dev/null 2>&1
     exit 0
 elif [[ "$1" == "--delete" || "$1" == "--rm" ]]; then
-    echo "🗑️ Deleting your dev environment..."
+    echo "🗑️ Deleting..."
     podman rm -f "$CONTAINER_NAME" >/dev/null 2>&1
     exit 0
 elif [[ "$1" == "--rebuild" ]]; then
-    echo "🔨 Rebuilding the image and removing the old container..."
+    echo "🔨 Rebuilding for HPC environment..."
     podman rm -f "$CONTAINER_NAME" 2>/dev/null 
     podman build \
-    --build-arg USER_ID=$(id -u) \
-    --build-arg GROUP_ID=$(id -g) \
     --build-arg CACHEBUST=$(date +%s) \
     -t "$IMAGE_NAME" "$DOCKERFILE_DIR"
     shift 
 fi
 
-# Do shell if I just want to use claude code or something
+# 2. Mode selection
 if [[ "$1" == "--shell" || "$1" == "-s" ]]; then
-    CMD="zsh"  # or bash, depending on your Dockerfile
-    shift      # Remove the flag so it doesn't get passed to the shell
+    CMD="zsh"
+    shift      
 else
     CMD="nvim"
 fi
 
+# 3. Execution (The HPC-Compatible Way)
+# We map volumes to /root because that is our internal user
 podman run --rm -it \
     --name "$CONTAINER_NAME" \
     --userns=keep-id \
@@ -41,9 +41,9 @@ podman run --rm -it \
     -e TERM="$TERM" \
     -e container=podman \
     -v /tmp:/tmp \
-    -v nvim-data:/home/devuser/.local/share/nvim:Z \
-    -v nvim-state:/home/devuser/.local/state/nvim:Z \
-    -v claude-session:/home/devuser/.config/claude-code:Z \
+    -v nvim-data:/root/.local/share/nvim:Z \
+    -v nvim-state:/root/.local/state/nvim:Z \
+    -v claude-session:/root/.config/claude-code:Z \
     -v "$PWD:/work" \
     -w /work \
     "$IMAGE_NAME" $CMD "$@"
