@@ -7,7 +7,7 @@ RUN pacman -Syu --noconfirm && \
     pacman -S --noconfirm \
     neovim git base-devel ripgrep fd fzf nodejs npm \
     python-pip python-pynvim unzip wget curl xclip \
-    tree-sitter-cli rust
+    tree-sitter-cli rust zsh
 
 RUN npm install -g @anthropic-ai/claude-code
 
@@ -21,6 +21,9 @@ RUN groupadd -g ${GROUP_ID} -o devgroup && \
 
 # 3. Create the config directory and set permissions
 RUN mkdir -p /home/devuser/.config/nvim && chown -R devuser:devgroup /home/devuser
+
+COPY container.zshrc /home/devuser/.zshrc
+RUN chown devuser:devgroup /home/devuser/.zshrc
 
 USER devuser
 WORKDIR /home/devuser

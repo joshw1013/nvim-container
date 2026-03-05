@@ -26,13 +26,24 @@ elif [[ "$1" == "--rebuild" ]]; then
     shift 
 fi
 
+# Do shell if I just want to use claude code or something
+if [[ "$1" == "--shell" || "$1" == "-s" ]]; then
+    CMD="zsh"  # or bash, depending on your Dockerfile
+    shift      # Remove the flag so it doesn't get passed to the shell
+else
+    CMD="nvim"
+fi
+
 podman run --rm -it \
     --name "$CONTAINER_NAME" \
     --userns=keep-id \
     -e TMUX="$TMUX" \
+    -e TERM="$TERM" \
+    -e container=podman \
+    -v /tmp:/tmp \
     -v nvim-data:/home/devuser/.local/share/nvim:Z \
     -v nvim-state:/home/devuser/.local/state/nvim:Z \
     -v claude-session:/home/devuser/.config/claude-code:Z \
     -v "$PWD:/work" \
     -w /work \
-    "$IMAGE_NAME" nvim "$@"
+    "$IMAGE_NAME" $CMD "$@"
